@@ -1,7 +1,7 @@
 // 홈 (임시본). 잡지 표지형 홈은 6단계에서 완성해요.
 import { db, uid, exportAll, importAll } from './db.js';
 import { state, loadTrips, selectTrip, render } from './app.js';
-import { esc, tripDays, tripLength, parseDay, fmtDay, addDays, sheet, toast } from './ui.js';
+import { esc, mark, weekday, todayIndex, tripDays, tripLength, parseDay, fmtDay, addDays, sheet, toast } from './ui.js';
 import { picto } from './picto.js';
 
 function tripForm(trip) {
@@ -48,6 +48,17 @@ function dday(trip) {
   return '다녀왔어요';
 }
 
+function todayHtml(trip, items) {
+  const days = tripDays(trip);
+  const ti = todayIndex(trip);
+  const d = days[(ti || 1) - 1];
+  const list = items.filter((i) => i.day === d.n).sort((a, b) => (a.time || '99').localeCompare(b.time || '99') || a.order - b.order).slice(0, 6);
+  return `<h2>${ti ? '오늘 일정' : '첫날 일정'} <small style="font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400">DAY ${d.n} · ${d.date.getMonth() + 1}.${d.date.getDate()} ${weekday(d.date)}</small></h2>
+    <a class="today-card" href="#/sched">
+      ${list.length ? `<ul>${list.map((i) => `<li>${mark(i.type, i.done)}<span class="hand">${esc(i.text)}</span>${i.time ? `<small>${esc(i.time)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="note" style="margin:0">아직 일정이 없어요. 눌러서 추가해 보세요.</p>'}
+    </a>`;
+}
+
 export async function renderHome(view) {
   const trip = state.trip;
   const items = await db.byIndex('items', 'tripId', trip.id);
@@ -55,7 +66,7 @@ export async function renderHome(view) {
   const s = parseDay(trip.start), e = parseDay(trip.end);
   const md = (d) => `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 
-  view.innerHTML = `<div class="home">
+  view.innerHTML = `<div class="home"><div class="home-l">
     <div class="masthead"><b>TRAVEL NOTE</b><span>Vol.${String(vol).padStart(2, '0')}</span></div>
     <article class="cover-card">
       <div class="vol">THIS ISSUE</div>
@@ -75,8 +86,10 @@ export async function renderHome(view) {
       <button class="btn line" data-act="edit">여행 정보 고치기</button>
       <button class="btn line" data-act="new">새 여행</button>
     </div>
+  </div><div class="home-r">
+    ${todayHtml(trip, items)}
 
-    ${state.trips.length > 1 ? `<h2>모든 여행</h2><ul class="list">${state.trips.map((t) => `<li><button data-trip="${t.id}" ${t.id === trip.id ? 'aria-current="true"' : ''}><span>${esc(t.title)}</span><small>${t.start.replaceAll('-', '.')} · ${tripLength(t)}</small></button></li>`).join('')}</ul>` : ''}
+    <h2>모든 여행</h2>${state.trips.length ? `<ul class="list">${state.trips.map((t) => `<li><button data-trip="${t.id}" ${t.id === trip.id ? 'aria-current="true"' : ''}><span>${esc(t.title)}</span><small>${t.start.replaceAll('-', '.')} · ${tripLength(t)}</small></button></li>`).join('')}</ul>` : ''}
 
     <h2>백업</h2>
     <p class="note">기록은 이 폰 안에만 저장돼요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 내보내 두세요.</p>
@@ -86,7 +99,7 @@ export async function renderHome(view) {
       <input type="file" id="import-file" accept="application/json,.json" hidden>
     </div>
     <div style="height:24px"></div>
-  </div>`;
+  </div></div>`;
   view.querySelector('.actions a').style.textDecoration = 'none';
 
   view.onclick = async (ev) => {

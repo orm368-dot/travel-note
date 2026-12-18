@@ -140,16 +140,20 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
 .sched-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 12px; }
 .sched-head .dates { font-size: 12px; color: var(--muted); }
 .sched-head h1 { margin: 2px 0 0; font-family: var(--serif); font-size: 24px; font-weight: 700; }
-.sched-body { display: flex; gap: 14px; align-items: stretch; }
+/* 접은 화면: 왼쪽 그림 띠 하나 + 날짜들이 한 줄로 이어져요 */
+.book { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: start; }
+.book .page { display: contents; }
+.book .col { grid-column: 2; min-width: 0; }
 .strip {
-  width: 92px; flex: none; background: var(--strip); border-radius: 3px; display: flex; flex-direction: column;
+  width: 64px; flex: none; background: var(--strip); border-radius: 3px; display: flex; flex-direction: column;
   align-items: center; gap: 18px; padding: 16px 0; position: relative; overflow: hidden;
 }
-.strip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #B98A5E; border-top: 2px solid #7A5236; }
+.strip-l { grid-column: 1; grid-row: 1 / span 40; align-self: stretch; }
+.strip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: #B98A5E; border-top: 2px solid #7A5236; }
 .strip > * { position: relative; z-index: 1; }
 .strip .shelf { margin-top: auto; }
 .strip-r { display: none; }
-.days { flex: 1; min-width: 0; }
+.right-badge { display: none; }
 .day { margin-bottom: 16px; break-inside: avoid; }
 .band {
   margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; padding: 4px 10px;
@@ -189,22 +193,25 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
 .legend .mark { width: 14px; height: 14px; }
 
 @media (min-width: 700px) {
-  .sched { padding: 18px 0 0 18px; }
+  /* 펼친 화면: 두 쪽짜리 노트. 가운데 접힌 자국, 양옆 그림 띠가 화면 끝까지 */
+  .sched { padding: 0; }
+  .book {
+    grid-template-columns: 1fr 1fr; column-gap: 0; align-items: stretch; min-height: calc(100dvh - 46px);
+    background: linear-gradient(90deg, transparent calc(50% - 16px), rgba(70,45,25,.10) calc(50% - 2px), rgba(255,255,255,.55) calc(50% + 2px), transparent calc(50% + 16px));
+  }
+  .book .page { display: flex; gap: 16px; padding: 18px 26px 20px 18px; min-width: 0; }
+  .book .page-r { padding: 18px 18px 20px 26px; }
+  .book .col { flex: 1; }
+  .strip-l, .strip-r { display: flex; grid-row: auto; align-self: stretch; }
+  .strip-l, .strip-r { width: 60px; }
+  .sched-head { margin-bottom: 14px; }
   .sched-head h1 { font-size: 22px; }
-  .sched-body { gap: 0; }
-  .strip-r { display: flex; width: 104px; margin-left: 14px; }
-  .days {
-    columns: 2; column-gap: 66px; padding: 0 0 0 14px; position: relative;
-  }
-  .days::before {
-    content: ''; position: absolute; top: -18px; bottom: -20px; left: calc(50% + 7px - 14px); width: 22px; transform: translateX(-50%);
-    background: linear-gradient(90deg, transparent, rgba(70,45,25,.10) 45%, rgba(255,255,255,.5) 55%, transparent);
-    pointer-events: none;
-  }
+  .sched-head .stamp-badge { display: none; }
+  .right-badge { display: flex; justify-content: flex-end; margin: 0 0 14px; }
 }
 
 /* ---------- 홈 (임시) ---------- */
-.home { padding: 22px 18px 0; max-width: 760px; }
+.home { padding: 22px 18px 0; }
 .masthead { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
 .masthead b { font-family: var(--serif); font-size: 26px; letter-spacing: .12em; font-weight: 700; }
 .masthead span { font-size: 12px; color: var(--muted); }
@@ -246,3 +253,27 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
   position: fixed; left: 50%; bottom: calc(var(--tabbar) + 24px + var(--safe-b)); transform: translateX(-50%); z-index: 50;
   background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 999px; font-size: 14px;
 }
+
+@media (min-width: 700px) {
+  .home {
+    padding: 0; display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100dvh - 46px);
+    background: linear-gradient(90deg, transparent calc(50% - 16px), rgba(70,45,25,.10) calc(50% - 2px), rgba(255,255,255,.55) calc(50% + 2px), transparent calc(50% + 16px));
+  }
+  .home-l { padding: 20px 30px 20px 22px; display: flex; flex-direction: column; }
+  .home-r { padding: 20px 22px 20px 30px; }
+  .home .masthead { display: none; }
+  .home-r > h2:first-child { margin-top: 6px; }
+  .cover-card { min-height: 300px; margin-top: 0; }
+  .cover-card h1 { font-size: 44px; }
+  .cover-card .art { right: 14px; bottom: 10px; }
+  .cover-card .art svg { width: 96px; height: 96px; }
+}
+
+.today-card {
+  display: block; text-decoration: none; color: var(--ink); background: var(--card); border-radius: 4px; padding: 14px 16px 10px;
+  box-shadow: 0 2px 8px rgba(70,45,25,.1); position: relative; transform: rotate(-.4deg);
+}
+.today-card ul { list-style: none; margin: 0; padding: 0; }
+.today-card li { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.today-card .hand { flex: 1; font-size: 20px; }
+.today-card small { color: var(--muted); font-size: 11px; }

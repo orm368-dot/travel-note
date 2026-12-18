@@ -37,7 +37,7 @@ function dayHtml(d, items, today) {
 
 const STRIP_L = ['suitcase', 'camera', 'plant', 'train'];
 const STRIP_R = ['pagoda', 'bridge', 'book', 'teacup'];
-const strip = (names, cls) => `<aside class="strip ${cls}" aria-hidden="true">${names.map((n, i) => `<div style="transform:rotate(${i % 2 ? 6 : -5}deg)">${picto(n, 56)}</div>`).join('')}<div class="shelf">${picto(cls === 'strip-l' ? 'mug' : 'dango', 44)}</div></aside>`;
+const strip = (names, cls) => `<aside class="strip ${cls}" aria-hidden="true">${names.map((n, i) => `<div style="transform:rotate(${i % 2 ? 6 : -5}deg)">${picto(n, 44)}</div>`).join('')}<div class="shelf">${picto(cls === 'strip-l' ? 'mug' : 'dango', 36)}</div></aside>`;
 
 export async function renderSchedule(view) {
   const trip = state.trip;
@@ -48,15 +48,24 @@ export async function renderSchedule(view) {
   const first = days[0].date, last = days[days.length - 1].date;
   const md = (d) => `${d.getMonth() + 1}.${d.getDate()}`;
 
-  view.innerHTML = `<div class="sched">
-    <header class="sched-head">
-      <div><div class="dates">${md(first)} – ${md(last)} · ${days.length}일</div><h1>${esc(trip.title)} 여행 일정</h1></div>
-      ${doneCount ? `<span class="stamp-badge">${doneCount}개 완료!</span>` : ''}
-    </header>
-    <div class="sched-body">
+  const half = Math.ceil(days.length / 2);
+  const dayList = (list) => list.map((d) => dayHtml(d, all.filter((i) => i.day === d.n), d.n === ti)).join('');
+  const badge = doneCount ? `<span class="stamp-badge">${doneCount}개 완료!</span>` : '';
+  view.innerHTML = `<div class="sched"><div class="book">
+    <div class="page page-l">
       ${strip(STRIP_L, 'strip-l')}
-      <div class="days">
-        ${days.map((d) => dayHtml(d, all.filter((i) => i.day === d.n), d.n === ti)).join('')}
+      <div class="col">
+        <header class="sched-head">
+          <div><div class="dates">${md(first)} – ${md(last)} · ${days.length}일</div><h1>${esc(trip.title)} 여행 일정</h1></div>
+          ${badge}
+        </header>
+        ${dayList(days.slice(0, half))}
+      </div>
+    </div>
+    <div class="page page-r">
+      <div class="col">
+        ${badge ? `<div class="right-badge" aria-hidden="true">${badge}</div>` : ''}
+        ${dayList(days.slice(half))}
         <section class="pack" aria-labelledby="pack-h">
           <span class="tape" aria-hidden="true"></span>
           <h2 id="pack-h">챙길 것</h2>
@@ -67,7 +76,7 @@ export async function renderSchedule(view) {
       </div>
       ${strip(STRIP_R, 'strip-r')}
     </div>
-  </div>`;
+  </div></div>`;
 
   view.onclick = async (e) => {
     const b = e.target.closest('button');
