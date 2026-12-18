@@ -3,6 +3,7 @@ import { db, uid, exportAll, importAll } from './db.js';
 import { state, loadTrips, selectTrip, render } from './app.js';
 import { esc, mark, weekday, todayIndex, tripDays, tripLength, parseDay, fmtDay, addDays, sheet, toast } from './ui.js';
 import { picto } from './picto.js';
+import { deleteTripDiary } from './diary.js';
 
 function tripForm(trip) {
   const today = fmtDay(new Date());
@@ -115,6 +116,7 @@ export async function renderHome(view) {
       if (res.action === 'delete') {
         if (!confirm(`'${trip.title}' 여행과 그 안의 기록을 모두 지울까요? 되돌릴 수 없어요.`)) return;
         for (const it of items) await db.del('items', it.id);
+        await deleteTripDiary(trip.id);
         await db.del('trips', trip.id);
         await loadTrips();
         if (state.trip) await selectTrip(state.trip.id);

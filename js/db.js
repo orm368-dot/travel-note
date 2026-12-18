@@ -1,7 +1,7 @@
 // 폰 안에 저장하는 곳 (IndexedDB). 사진처럼 큰 기록도 담을 수 있어요.
 const DB_NAME = 'travel-note';
-const DB_VERSION = 1;
-const STORES = ['trips', 'items', 'meta'];
+const DB_VERSION = 2;
+const STORES = ['trips', 'items', 'meta', 'diary', 'photos'];
 
 let dbp = null;
 function open() {
@@ -16,6 +16,11 @@ function open() {
         s.createIndex('tripId', 'tripId');
       }
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+      if (!db.objectStoreNames.contains('diary')) {
+        const s = db.createObjectStore('diary', { keyPath: 'id' });
+        s.createIndex('tripId', 'tripId');
+      }
+      if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -58,6 +63,8 @@ export function uid() {
 export async function exportAll() {
   const data = { app: 'travel-note', version: 1, exportedAt: new Date().toISOString() };
   for (const s of STORES) data[s] = await db.all(s);
+  // 사진은 파일 안에 글자로 바꿔 담아요
+  data.photos = await Promise.all(data.photos.map(async (p) => ({ ...p, blob: undefined, dataUrl: await blobToDataUrl(p.blob) })));
   return data;
 }
 
@@ -66,7 +73,12 @@ export async function importAll(data) {
   if (!data || data.app !== 'travel-note') throw new Error('여행 노트 백업 파일이 아니에요.');
   for (const s of STORES) {
     await db.clear(s);
-    for (const row of data[s] || []) await db.put(s, row);
+    for (const row of data[s] || []) {
+      if (s === 'photos' && row.dataUrl) {
+        const { dataUrl, ...rest } = row;
+        await db.put(s, { ...rest, blob: await (await fetch(dataUrl)).blob() });
+      } else await db.put(s, row);
+    }
   }
 }
 
@@ -77,4 +89,28 @@ export async function askPersist() {
       await navigator.storage.persist();
     }
   } catch (_) { /* 지원하지 않는 브라우저 */ }
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+/** 사진을 화면에서 선명하게 보이는 크기로 줄여서 저장해요 (원본은 갤러리에 그대로) */
+export async function savePhoto(file, maxEdge = 1600) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+  const k = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+  const row = { id: uid(), blob, w, h, createdAt: Date.now() };
+  await db.put('photos', row);
+  return row;
 }

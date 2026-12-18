@@ -3,6 +3,7 @@ import { esc, svgIcon, tripLength } from './ui.js';
 import { renderHome, renderWelcome } from './home.js';
 import { renderSchedule } from './schedule.js';
 import { renderSoon } from './soon.js';
+import { renderDiary } from './diary.js';
 
 const TABS = [
   { id: 'home', label: '홈', icon: 'home', tint: 'var(--t-kraft)' },
@@ -28,7 +29,8 @@ export async function selectTrip(id) {
   await loadTrips();
 }
 
-function route() { return (location.hash.replace(/^#\/?/, '') || 'home').split('/')[0]; }
+function routeParts() { return (location.hash.replace(/^#\/?/, '') || 'home').split('/'); }
+function route() { return routeParts()[0]; }
 
 function renderTabs(current) {
   tabsEl.innerHTML = TABS.map((t) => `<li><a href="#/${t.id}" style="--tab:${t.tint}" ${t.id === current ? 'aria-current="page"' : ''}>${svgIcon(t.icon)}<span>${t.label}</span></a></li>`).join('');
@@ -40,8 +42,8 @@ export async function render() {
   topTrip.textContent = state.trip ? `${state.trip.title} ${tripLength(state.trip)}` : '';
   if (!state.trip) { await renderWelcome(view); return; }
   renderTabs(r);
-  const screens = { home: renderHome, sched: renderSchedule, diary: renderSoon, map: renderSoon, mission: renderSoon };
-  await (screens[r] || renderHome)(view, r);
+  const screens = { home: renderHome, sched: renderSchedule, diary: renderDiary, map: renderSoon, mission: renderSoon };
+  await (screens[r] || renderHome)(view, r, routeParts().slice(1));
   document.title = `${TABS.find((t) => t.id === r)?.label || '홈'} · TRAVEL NOTE`;
 }
 
