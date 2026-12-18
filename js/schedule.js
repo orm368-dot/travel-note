@@ -2,6 +2,7 @@ import { db, uid } from './db.js';
 import { state } from './app.js';
 import { esc, mark, LEGEND, TINTS, TYPE_LABEL, tripDays, todayIndex, weekday, sheet, svgIcon, toast } from './ui.js';
 import { picto } from './picto.js';
+import { mountStickers, startDecorate } from './sticker.js';
 
 const PACK = 0; // 'day 0' = 챙길 것 목록
 
@@ -25,7 +26,7 @@ function itemHtml(it) {
 
 function dayHtml(d, items, today) {
   const tint = TINTS[(d.n - 1) % TINTS.length];
-  return `<section class="day" aria-labelledby="day-${d.n}">
+  return `<section class="day" data-anchor="day-${d.n}" aria-labelledby="day-${d.n}">
     <h2 class="band" id="day-${d.n}" style="--tint:${tint}">
       <span class="d">DAY ${d.n}${today ? '<span class="today-pill">오늘</span>' : ''}</span>
       <span>${d.date.getDate()} ${weekday(d.date)}</span>
@@ -57,7 +58,7 @@ export async function renderSchedule(view) {
       <div class="col">
         <header class="sched-head">
           <div><div class="dates">${md(first)} – ${md(last)} · ${days.length}일</div><h1>${esc(trip.title)} 여행 일정</h1></div>
-          ${badge}
+          <div class="head-r">${badge}<button type="button" class="btn line deco-btn" data-deco>${picto('cat', 22)}꾸미기</button></div>
         </header>
         ${dayList(days.slice(0, half))}
       </div>
@@ -66,7 +67,7 @@ export async function renderSchedule(view) {
       <div class="col">
         ${badge ? `<div class="right-badge" aria-hidden="true">${badge}</div>` : ''}
         ${dayList(days.slice(half))}
-        <section class="pack" aria-labelledby="pack-h">
+        <section class="pack" data-anchor="pack" aria-labelledby="pack-h">
           <span class="tape" aria-hidden="true"></span>
           <h2 id="pack-h">챙길 것</h2>
           <ul class="items">${all.filter((i) => i.day === PACK).map(itemHtml).join('')}</ul>
@@ -78,9 +79,15 @@ export async function renderSchedule(view) {
     </div>
   </div></div>`;
 
+  await mountStickers(view, trip.schedStickers || []);
   view.onclick = async (e) => {
+    if (document.body.classList.contains('decorating')) return;
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.hasAttribute('data-deco')) {
+      startDecorate(view, trip.schedStickers || [], async (list) => { trip.schedStickers = list; await db.put('trips', trip); });
+      return;
+    }
     if (b.dataset.tick) {
       const it = all.find((i) => i.id === b.dataset.tick);
       it.done = !it.done;

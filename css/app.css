@@ -375,3 +375,89 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
   .edit-cols { grid-template-columns: 1fr 1fr; gap: 30px; }
   .diary-edit { padding: 18px 22px 0; }
 }
+
+/* ---------- 스티커 ---------- */
+[data-anchor] { position: relative; container-type: inline-size; }
+.stk-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.stk {
+  position: absolute; left: calc(var(--x) * 100cqw); top: calc(var(--y) * 100cqw); width: calc(var(--w) * 100cqw);
+  transform: translate(-50%, -50%) rotate(var(--r)); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.stk .art { display: block; }
+.stk .art img, .stk .art svg { display: block; width: 100%; height: auto; }
+.outline {
+  filter: drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(1px 3px 3px rgba(70,45,25,.3));
+}
+body.decorating [data-anchor] > :not(.stk-layer) { pointer-events: none; }
+body.decorating .stk { pointer-events: auto; cursor: grab; }
+body.decorating #view { padding-bottom: 46vh; }
+body.decorating nav[aria-label="메뉴"], body.decorating .topbar { display: none; }
+body.decorating .entry-actions, body.decorating .day-nav, body.decorating .deco-btn { visibility: hidden; }
+.stk.is-sel::before { content: ''; position: absolute; inset: -8px; border: 1.5px dashed var(--ink); border-radius: 6px; pointer-events: none; }
+.stk .h {
+  position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1.5px solid var(--ink); padding: 0;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); touch-action: none;
+}
+.stk .h svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.stk .h-del { left: -24px; top: -24px; }
+.stk .h-rot { right: -24px; top: -24px; }
+.stk .h-size { right: -24px; bottom: -24px; }
+.stk .h-layer { left: -24px; bottom: -24px; }
+.stk .h-layer[aria-expanded="true"] { background: var(--ink); }
+.stk .h-layer[aria-expanded="true"] svg { stroke: var(--paper); }
+.layer-menu {
+  position: absolute; left: -24px; top: calc(100% + 16px); width: 128px; background: var(--card); border-radius: 14px; padding: 4px;
+  box-shadow: 0 6px 18px rgba(70,45,25,.22); z-index: 5;
+}
+.layer-menu { transform: rotate(calc(-1 * var(--r))); transform-origin: 24px 0; }
+.layer-menu button { display: block; width: 100%; min-height: 44px; border: none; background: none; border-radius: 10px; text-align: left; padding: 0 12px; font-size: 14px; }
+.layer-menu button:active { background: var(--paper); }
+
+.deco-bar {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 30; height: 56px; padding: 0 14px 0 18px; display: flex; align-items: center; gap: 8px;
+  background: rgba(251,246,236,.94); box-shadow: 0 2px 8px rgba(70,45,25,.1); font-size: 14px; font-weight: 700;
+}
+.deco-bar .btn { margin-left: auto; min-height: 40px; }
+.deco-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+body.decorating #view { padding-top: 56px; }
+
+.tray {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 44vh; overflow-y: auto; background: var(--card);
+  border-radius: 22px 22px 0 0; box-shadow: 0 -6px 20px rgba(70,45,25,.16); padding: 8px 16px calc(14px + var(--safe-b));
+}
+.tray .grip { width: 40px; height: 4px; border-radius: 2px; background: #D6C3A2; margin: 0 auto 8px; }
+.tray-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tray h2 { margin: 0; font-family: var(--serif); font-size: 16px; }
+.tray-tabs { display: flex; gap: 6px; }
+.tray-tabs button { min-height: 40px; padding: 0 14px; border-radius: 999px; font-size: 13px; background: #fff; color: var(--muted); border: 1.5px dashed #CDB58F; }
+.tray-tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); border: 2px solid var(--ink); font-weight: 700; }
+.tray-tabs span { opacity: .75; }
+.tiles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 10px; }
+.tiles li { position: relative; }
+.tile {
+  width: 100%; aspect-ratio: 1; border-radius: 12px; border: none; background: #F3EAD9; display: flex; align-items: center; justify-content: center;
+  padding: 9px; cursor: pointer;
+}
+.tile img { max-width: 100%; max-height: 100%; }
+.tile.add { border: 1.8px dashed var(--red); background: var(--card); color: var(--red); flex-direction: column; gap: 2px; font-size: 11px; font-weight: 700; padding: 0; }
+.tile.add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.tile.add:focus-within { outline: 2.5px solid var(--red); outline-offset: 2px; }
+.tiles .x { right: -6px; top: -6px; width: 26px; height: 26px; font-size: 16px; }
+.tray-foot { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.tray-foot .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.paste-zone {
+  flex: 1; min-height: 44px; border-radius: 12px; border: 1.5px dashed #CDB58F; background: #fff; padding: 0 12px; display: flex; align-items: center;
+  font-size: 13px; color: var(--muted); overflow: hidden; white-space: nowrap; caret-color: transparent;
+}
+.paste-zone:empty::before { content: attr(data-ph); color: #A8977F; }
+.paste-zone:focus { outline: 2.5px solid var(--red); outline-offset: 1px; }
+.tray-hint { margin: 8px 0 0; font-family: var(--hand); font-size: 17px; line-height: 1.2; color: var(--muted); }
+.deco-btn { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (min-width: 700px) {
+  .tray { left: 50%; right: auto; width: min(620px, 92vw); transform: translateX(-50%); max-height: 40vh; }
+  body.decorating #view { padding-right: 0; }
+}
+.head-r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.head-r .deco-btn { min-height: 38px; padding: 0 12px; font-size: 13px; }
+.entry-actions { gap: 8px; }

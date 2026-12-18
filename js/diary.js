@@ -3,6 +3,7 @@ import { db, savePhoto } from './db.js';
 import { state } from './app.js';
 import { esc, tripDays, todayIndex, weekday, toast } from './ui.js';
 import { picto } from './picto.js';
+import { mountStickers, startDecorate } from './sticker.js';
 
 const MAX_PHOTOS = 4;
 const WEATHER = {
@@ -88,7 +89,7 @@ async function renderEntry(view, trip, days, entry) {
   const title = entry.title || (empty ? '' : '제목 없는 하루');
 
   view.innerHTML = `<article class="diary book2">
-    <div class="page page-l">
+    <div class="page page-l" data-anchor="page-l">
       <div class="entry-top">
         <span class="entry-date">DAY ${entry.day} · ${d.date.getFullYear()}.${md(d.date)}</span>
         ${entry.weather ? `<span class="wx">${wxIcon(entry.weather)}${WEATHER[entry.weather][0]}</span>` : ''}
@@ -97,13 +98,17 @@ async function renderEntry(view, trip, days, entry) {
       ${photos.length ? `<div class="collage" data-n="${photos.length}">${photos.map((p, i) => `<figure class="pol p${i + 1}">${i === 0 ? '<span class="tape" aria-hidden="true"></span>' : ''}<img src="${photoUrl(p)}" alt="DAY ${entry.day} 사진 ${i + 1}"></figure>`).join('')}</div>` : ''}
       ${empty ? `<div class="entry-empty">${picto('book', 72)}<p>DAY ${entry.day} 일기를 아직 안 썼어요.</p><a class="btn" href="#/diary/${entry.day}/edit">일기 쓰기</a></div>` : ''}
     </div>
-    <div class="page page-r">
+    <div class="page page-r" data-anchor="page-r">
       ${paras.length ? `<ol class="paras">${paras.map((p) => `<li>${esc(p).replace(/\n/g, '<br>')}</li>`).join('')}</ol>` : ''}
-      ${empty ? '' : `<div class="entry-actions"><a class="btn" href="#/diary/${entry.day}/edit">고치기</a></div>`}
+      ${empty ? '' : `<div class="entry-actions"><button type="button" class="btn line deco-btn" data-deco>${picto('cat', 22)}꾸미기</button><a class="btn" href="#/diary/${entry.day}/edit">고치기</a></div>`}
       ${nav}
     </div>
   </article>`;
-  view.onclick = null;
+  await mountStickers(view, entry.stickers || []);
+  view.onclick = (e) => {
+    if (!e.target.closest('[data-deco]')) return;
+    startDecorate(view, entry.stickers || [], async (list) => { entry.stickers = list; await db.put('diary', entry); });
+  };
 }
 
 // ---------- 쓰기 / 고치기 ----------

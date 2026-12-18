@@ -1,7 +1,8 @@
 // 폰 안에 저장하는 곳 (IndexedDB). 사진처럼 큰 기록도 담을 수 있어요.
 const DB_NAME = 'travel-note';
-const DB_VERSION = 2;
-const STORES = ['trips', 'items', 'meta', 'diary', 'photos'];
+const DB_VERSION = 3;
+const STORES = ['trips', 'items', 'meta', 'diary', 'photos', 'stickers'];
+const BLOB_STORES = ['photos', 'stickers'];
 
 let dbp = null;
 function open() {
@@ -21,6 +22,7 @@ function open() {
         s.createIndex('tripId', 'tripId');
       }
       if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('stickers')) db.createObjectStore('stickers', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -64,7 +66,7 @@ export async function exportAll() {
   const data = { app: 'travel-note', version: 1, exportedAt: new Date().toISOString() };
   for (const s of STORES) data[s] = await db.all(s);
   // 사진은 파일 안에 글자로 바꿔 담아요
-  data.photos = await Promise.all(data.photos.map(async (p) => ({ ...p, blob: undefined, dataUrl: await blobToDataUrl(p.blob) })));
+  for (const s of BLOB_STORES) data[s] = await Promise.all(data[s].map(async (p) => ({ ...p, blob: undefined, dataUrl: await blobToDataUrl(p.blob) })));
   return data;
 }
 
@@ -74,7 +76,7 @@ export async function importAll(data) {
   for (const s of STORES) {
     await db.clear(s);
     for (const row of data[s] || []) {
-      if (s === 'photos' && row.dataUrl) {
+      if (BLOB_STORES.includes(s) && row.dataUrl) {
         const { dataUrl, ...rest } = row;
         await db.put(s, { ...rest, blob: await (await fetch(dataUrl)).blob() });
       } else await db.put(s, row);
