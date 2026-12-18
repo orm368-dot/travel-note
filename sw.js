@@ -1,5 +1,5 @@
 // 오프라인에서도 열리게 앱 파일을 폰에 담아둬요
-const VERSION = 'tn-v2';
+const VERSION = 'tn-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/db.js', 'js/ui.js',
   'js/home.js', 'js/schedule.js', 'js/soon.js', 'js/picto.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

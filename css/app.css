@@ -263,10 +263,12 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
   .home-r { padding: 20px 22px 20px 30px; }
   .home .masthead { display: none; }
   .home-r > h2:first-child { margin-top: 6px; }
-  .cover-card { min-height: 300px; margin-top: 0; }
+  .cover-card { flex: 1; min-height: 300px; margin-top: 0; }
+  .cover-card .art svg { width: 120px; height: 120px; }
+  .home-r { display: flex; flex-direction: column; }
+  .home-r .backup { margin-top: auto; padding-top: 16px; }
   .cover-card h1 { font-size: 44px; }
   .cover-card .art { right: 14px; bottom: 10px; }
-  .cover-card .art svg { width: 96px; height: 96px; }
 }
 
 .today-card {

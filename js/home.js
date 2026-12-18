@@ -91,13 +91,13 @@ export async function renderHome(view) {
 
     <h2>모든 여행</h2>${state.trips.length ? `<ul class="list">${state.trips.map((t) => `<li><button data-trip="${t.id}" ${t.id === trip.id ? 'aria-current="true"' : ''}><span>${esc(t.title)}</span><small>${t.start.replaceAll('-', '.')} · ${tripLength(t)}</small></button></li>`).join('')}</ul>` : ''}
 
-    <h2>백업</h2>
+    <div class="backup"><h2>백업</h2>
     <p class="note">기록은 이 폰 안에만 저장돼요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 내보내 두세요.</p>
     <div class="actions">
       <button class="btn line" data-act="export">백업 내보내기</button>
       <button class="btn line" data-act="import">백업 불러오기</button>
       <input type="file" id="import-file" accept="application/json,.json" hidden>
-    </div>
+    </div></div>
     <div style="height:24px"></div>
   </div></div>`;
   view.querySelector('.actions a').style.textDecoration = 'none';
