@@ -73,19 +73,21 @@ button { cursor: pointer; }
   }
   .topbar .brand { font-family: var(--serif); font-size: 17px; letter-spacing: .14em; margin-top: 12px; }
   .topbar .trip { font-size: 13px; color: var(--muted); }
-  #view { padding: 0 64px 20px 0; min-height: calc(100dvh - 46px); }
+  #view { padding: 0 46px 20px 18px; min-height: calc(100dvh - 46px); }
+  /* 책 양옆 종이 두께 */
+  #view > * { box-shadow: 4px 0 0 -2px #EDE2CF, 6px 0 0 -2px #E2D4BB, 2px 0 10px rgba(70,45,25,.10); }
   .tabs {
     left: auto; right: 0; top: 70px; bottom: auto; width: 46px; height: auto;
     flex-direction: column; gap: 6px; background: none; box-shadow: none; padding: 0; border-radius: 0;
   }
   .tabs li { flex: none; }
   .tabs a {
-    height: 56px; border-radius: 10px 0 0 10px; flex-direction: row; font-size: 13px; color: var(--ink);
-    background: var(--tab, var(--t-kraft)); box-shadow: -1px 1px 3px rgba(70, 45, 25, .12); width: 36px; margin-left: 10px;
-    transition: width .15s, margin .15s;
+    height: 56px; flex-direction: row; font-size: 13px; color: var(--ink);
+    background: var(--tab, var(--t-kraft)); box-shadow: 1px 1px 3px rgba(70, 45, 25, .14); width: 38px;
+    border-radius: 0 10px 10px 0; transition: width .15s;
   }
   .tabs a svg { display: none; }
-  .tabs a[aria-current="page"] { width: 46px; margin-left: 0; background: var(--card); }
+  .tabs a[aria-current="page"] { width: 46px; background: var(--card); }
   .tabs a[aria-current="page"]::before { display: none; }
 }
 
