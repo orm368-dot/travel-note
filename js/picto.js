@@ -17,3 +17,11 @@ export function picto(name, size = 48, label = '') {
     `<defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.4" flood-color="#5A3A2A" flood-opacity=".28"/></filter></defs>` +
     `<g filter="url(#${id})">${back}</g>${body}</svg>`;
 }
+
+/** 한 가지 색의 실루엣 (표지 그림용) */
+export function pictoSilhouette(name, color, size = 200) {
+  const sh = PICTO[name];
+  if (!sh) return '';
+  const body = sh.map(([t, d, , w]) => t === 's' ? `<path d="${d}" fill="${color}"/>` : `<path d="${d}" stroke="${color}" stroke-width="${w + 0.6}"/>`).join('');
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+}
