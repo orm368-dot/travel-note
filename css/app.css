@@ -601,8 +601,8 @@ body.decorating #view { padding-top: 56px; }
 .flip:not(:disabled):hover, .flip:focus-visible { transform: translateY(-10px); }
 .flip-in { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,.7,.3,1); }
 .flip .mc-back, .flip .mc-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
-.flip .mc-front { transform: rotateY(180deg); padding: 10px 8px; }
-.flip .mc-front .mc-art { min-height: 0; flex: 1; } .flip .mc-front .mc-art svg { width: 56px; height: 56px; }
+.flip .mc-front { transform: rotateY(180deg); padding: 10px 8px 26px; }
+.flip .mc-front .mc-art { min-height: 0; flex: 1; align-items: center; margin: 0; } .flip .mc-front .mc-art svg { width: 56px; height: 56px; }
 .flip .mc-front .mc-art svg + svg { display: none; }
 .flip .mc-title { font-size: 14px; } .flip .mc-where, .flip .mc-meta, .flip .mc-tip, .flip .mc-cat { display: none; }
 .flip.is-flipped { transform: translateY(-12px) scale(1.06); z-index: 2; }
