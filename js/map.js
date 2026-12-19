@@ -4,6 +4,7 @@ import { state } from './app.js';
 import { esc, TINTS, tripDays, todayIndex, weekday, sheet, toast, svgIcon } from './ui.js';
 import { picto, PICTO_LABEL } from './picto.js';
 import { drawSketch } from './sketch.js';
+import { cachedTerrain, needsFetch, fetchTerrain, deleteTripTerrain } from './terrain.js';
 
 // 일정 띠와 같은 날짜 색 (핀·경로는 조금 더 진하게)
 const DAY_COLORS = ['#D9603F', '#3E9C84', '#D49A2A', '#4F86B0', '#8A5A3B'];
@@ -14,6 +15,7 @@ const THUMB = '<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.5 0 2.6 1.2 2.1 3l-
 export const thumb = (kind, size = 22) => `<svg aria-hidden="true" class="thumb thumb-${kind}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g ${kind === 'down' ? 'transform="rotate(180 12 12)"' : ''}>${THUMB}</g></svg>`;
 
 let sketch = null;
+let terrainLoading = '';
 
 export function cleanupMap() {
   sketch?.destroy();
@@ -101,6 +103,17 @@ export async function renderMap(view, _r, [dayArg] = []) {
     onPin: focusRow,
     onPress: (ll) => newPlaceAt(view, ll, activeDay || todayIndex(trip) || 1),
   });
+
+  // 실제 지형(강·역·명소·산): 저장된 게 있으면 바로, 범위가 모자라면 인터넷으로 새로 받아요
+  const cache = await cachedTerrain(trip.id);
+  if (cache) sketch?.update({ terrain: cache.data });
+  if (navigator.onLine && needsFetch(cache, places) && terrainLoading !== trip.id) {
+    terrainLoading = trip.id;
+    fetchTerrain(trip, places)
+      .then((c) => { if (c && sketch && state.trip?.id === trip.id) sketch.update({ terrain: c.data }); })
+      .catch(() => { /* 인터넷이 약하면 다음에 다시 받아요 */ })
+      .finally(() => { terrainLoading = ''; });
+  }
 
   function locate() {
     if (!navigator.geolocation) return toast('이 폰에서는 위치를 쓸 수 없어요');
@@ -248,5 +261,6 @@ async function editPlace(view, p) {
 }
 
 export async function deleteTripPlaces(tripId) {
+  await deleteTripTerrain(tripId);
   for (const p of await db.byIndex('places', 'tripId', tripId)) await db.del('places', p.id);
 }

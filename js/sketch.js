@@ -17,7 +17,7 @@ function makeProj(points, w, h, view) {
   const minSpan = 0.011;
   if (maxX - minX < minSpan) { const c = (minX + maxX) / 2; minX = c - minSpan / 2; maxX = c + minSpan / 2; }
   if (maxY - minY < minSpan) { const c = (minY + maxY) / 2; minY = c - minSpan / 2; maxY = c + minSpan / 2; }
-  const pad = { l: 46, r: 46, t: 100, b: 64 };
+  const pad = { l: 46, r: 46, t: 116, b: 64 };
   const k0 = Math.min((w - pad.l - pad.r) / (maxX - minX), (h - pad.t - pad.b) / (maxY - minY));
   const k = k0 * view.zoom;
   const cx0 = (minX + maxX) / 2, cy0 = (minY + maxY) / 2;
@@ -93,24 +93,15 @@ function routeSeg(a, b, bend, color, dim) {
   </g>`;
 }
 
-// ---------- 산·나무 낙서 (꾸밈용, 실제 지형은 아니에요) ----------
-const DOODLE = {
-  mount: `<path d="M-24 10 L-8 -15 L2 -2 L10 -10 L26 10" fill="#EADFC8" stroke-width="1.5"/>
-    <path d="M-12 -8.5 L-8 -5 L-4.5 -9" fill="none"/><path d="M-3 -2 L-9 7 M3 1 L-1 7 M14 -4 L18 3" fill="none" opacity=".6"/>`,
-  mount2: `<path d="M-16 9 L-2 -12 L16 9" fill="#E4D6BB" stroke-width="1.5"/><path d="M-6 -6 L-2 -3 L1.5 -7" fill="none"/><path d="M2 -2 L-3 7" fill="none" opacity=".6"/>`,
-  pine: `<path d="M0 -18 L-8 -6 L-4 -6 L-11 5 L11 5 L4 -6 L8 -6 Z" fill="#D2DFB8" stroke-width="1.4"/><path d="M0 5 V11" fill="none" stroke-width="1.6"/>`,
-  tree: `<path d="M-1 -19 C7 -19 12 -13 10 -6 C13 -1 8 5 1 4 C-6 6 -12 1 -10 -5 C-13 -12 -7 -19 -1 -19 Z" fill="#DAE5C2" stroke-width="1.4"/><path d="M0 4 V12 M0 8 L3 5" fill="none" stroke-width="1.6"/>`,
-  grass: `<path d="M-6 4 Q-6 -1 -8 -4 M-2 4 Q-1 -3 0 -6 M3 4 Q4 -1 7 -3" fill="none" stroke-width="1.3"/>`,
+// ---------- 실제 지형 그림 (강·역·명소·산) ----------
+const T_ICON = {
+  station: `<path d="M-8 -4 L0 -10 L8 -4" fill="none" stroke-width="1.5"/><rect x="-6.5" y="-4" width="13" height="9" rx="1" fill="#F1E4CC" stroke-width="1.4"/><path d="M-2 5 V0.5 H2 V5" fill="none" stroke-width="1.2"/><path d="M-10 8.5 H10 M-7 7 V10 M-2.5 7 V10 M2.5 7 V10 M7 7 V10" fill="none" stroke-width="1.1"/>`,
+  sight: `<path d="M0 -9 L2.6 -3 L9 -2.6 L4 1.6 L5.6 8 L0 4.4 L-5.6 8 L-4 1.6 L-9 -2.6 L-2.6 -3 Z" fill="#F2DCA2" stroke-width="1.4"/>`,
+  peak: `<path d="M-16 8 L-3 -11 L3 -3 L7 -7 L17 8" fill="#E7DABF" stroke-width="1.5"/><path d="M-7 -5 L-3 -2 L0 -6" fill="none"/><path d="M1 0 L-4 7" fill="none" opacity=".6"/>`,
 };
-const DOODLE_BOX = { mount: [52, 28], mount2: [34, 24], pine: [24, 32], tree: [26, 34], grass: [18, 12] };
+const T_BOX = { station: [22, 22], sight: [20, 20], peak: [34, 22] };
 
-function seeded(str) {
-  let s = 0;
-  for (const ch of str) s = (s * 31 + ch.charCodeAt(0)) % 233280;
-  return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-}
-
-/** 곡선 경로 위의 점들 (낙서가 경로를 덮지 않게 확인용) */
+/** 곡선 경로 위의 점들 (지형 그림이 경로를 덮지 않게 확인용) */
 function quadPts(a, b, bend) {
   const [x1, y1] = a, [x2, y2] = b, dx = x2 - x1, dy = y2 - y1;
   const cx = (x1 + x2) / 2 - dy * bend, cy = (y1 + y2) / 2 + dx * bend;
@@ -126,42 +117,11 @@ const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h 
 /**
  * 약도 그리기
  * @param {HTMLElement} el 그릴 자리
- * @param {{places, activeDay, dayColor, title, me, onPin, onPress}} o
+ * @param {{places, activeDay, dayColor, title, me, terrain, onPin, onPress}} o
  */
 export function drawSketch(el, o) {
   const view = { zoom: 1, dx: 0, dy: 0 };
   let proj = null;
-  let doodles = [], doodleKey = '';
-
-  // 빈 자리에 산·나무 낙서를 흩어 놓아요. 위치는 위도·경도로 기억해서 옮기고 키울 때 같이 움직여요.
-  function planDoodles(w, h, pts) {
-    const base = makeProj(pts, w, h, { zoom: 1, dx: 0, dy: 0 });
-    const pins = o.places.map((p) => base.to(p));
-    const route = [];
-    for (const d of new Set(o.places.map((p) => p.day))) {
-      const list = o.places.filter((p) => p.day === d);
-      for (let i = 1; i < list.length; i++) route.push(...quadPts(base.to(list[i - 1]), base.to(list[i]), i % 2 ? 0.18 : -0.18));
-    }
-    const rnd = seeded(o.title + o.places.map((p) => p.id).join(''));
-    const out = [], cell = 70;
-    for (let y = 120; y < h - 60; y += cell) {
-      for (let x = 44; x < w - 44; x += cell) {
-        const px = x + (rnd() - 0.3) * cell * 0.7, py = y + (rnd() - 0.3) * cell * 0.7;
-        const r = rnd();
-        if (r > 0.72) continue;
-        if (pins.some(([a, b]) => Math.hypot(a - px, b - py) < 62)) continue;
-        if (route.some(([a, b]) => Math.hypot(a - px, b - py) < 30)) continue;
-        const k = rnd();
-        const kind = k < 0.2 ? 'mount' : k < 0.28 ? 'mount2' : k < 0.56 ? 'pine' : k < 0.88 ? 'tree' : 'grass';
-        const ll = base.from(px, py);
-        out.push({ ...ll, kind, s: 0.85 + rnd() * 0.3, flip: rnd() < 0.5 });
-        // 나무는 가끔 두 그루씩
-        if ((kind === 'pine' || kind === 'tree') && rnd() < 0.45) out.push({ ...base.from(px + 17, py + 6), kind, s: 0.7, flip: false });
-        if (kind === 'mount' && rnd() < 0.5) out.push({ ...base.from(px + 30, py + 4), kind: 'mount2', s: 0.75, flip: false });
-      }
-    }
-    return out.slice(0, 22);
-  }
 
   function render() {
     const w = el.clientWidth, h = el.clientHeight;
@@ -170,8 +130,6 @@ export function drawSketch(el, o) {
     const focus = activeDay ? places.filter((p) => p.day === activeDay) : places;
     const pts = [...(focus.length ? focus : places), ...(o.me ? [o.me] : [])];
     proj = makeProj(pts, w, h, view);
-    const key = `${w}x${h}|${activeDay}|${places.map((p) => p.id + p.day + p.order).join(',')}`;
-    if (key !== doodleKey) { doodles = planDoodles(w, h, pts); doodleKey = key; }
 
     // 장소 위치: 스티커가 겹치면 서로 밀어내서 벌려요 (약도라서 조금 비켜나도 괜찮아요)
     const pos = places.map((p) => { const xy = proj.to(p); return { p, xy, inside: xy[0] > 0 && xy[0] < w && xy[1] > 0 && xy[1] < h }; });
@@ -191,7 +149,7 @@ export function drawSketch(el, o) {
         }
       }
       // 종이 밖으로 밀려나지 않게
-      for (const q of pos) if (q.inside) { q.xy[0] = Math.min(w - 44, Math.max(44, q.xy[0])); q.xy[1] = Math.min(h - 70, Math.max(104, q.xy[1])); }
+      for (const q of pos) if (q.inside) { q.xy[0] = Math.min(w - 44, Math.max(44, q.xy[0])); q.xy[1] = Math.min(h - 70, Math.max(120, q.xy[1])); }
       if (!movedAny) break;
     }
     const inFrame = (bx) => bx.x >= 20 && bx.x + bx.w <= w - 20 && bx.y >= 60 && bx.y + bx.h <= h - 44;
@@ -242,23 +200,81 @@ export function drawSketch(el, o) {
       names += `<text x="${pick.tx.toFixed(1)}" y="${pick.ty.toFixed(1)}" text-anchor="${pick.a}" class="sk-name${good ? '' : ' is-hidden'}${dim ? ' is-dim' : ''}" data-for="${p.id}">${esc(p.name)}</text>`;
     }
 
-    // 낙서: 스티커·이름·경로와 겹치거나 종이 밖이면 그리지 않아요
+    // ---------- 실제 지형 ----------
+    // 내 장소가 주인공이라 지형은 흐리게, 이름 자리가 없으면 지형 이름은 빼요.
     const routeNow = [];
     for (const d of days) {
       const list = pos.filter((x) => x.p.day === d);
       for (let i = 1; i < list.length; i++) routeNow.push(...quadPts(list[i - 1].xy, list[i].xy, i % 2 ? 0.18 : -0.18));
     }
     boxes.push({ x: 20, y: h - 56, w: 130, h: 40 }, { x: w - 70, y: h - 70, w: 60, h: 60 }); // 축척, 내 위치 버튼
-    let deco = '';
-    for (const dd of doodles) {
-      const [x, y] = proj.to(dd);
-      const [bw, bh] = DOODLE_BOX[dd.kind].map((v) => v * dd.s);
-      const bx = { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh };
-      if (bx.x < 22 || bx.x + bw > w - 22 || bx.y < 90 || bx.y + bh > h - 20) continue;
-      if (boxes.some((b) => overlap(bx, b))) continue;
-      if (routeNow.some(([a, b]) => a > bx.x - 4 && a < bx.x + bw + 4 && b > bx.y - 4 && b < bx.y + bh + 4)) continue;
-      deco += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${dd.flip ? -dd.s : dd.s} ${dd.s})">${DOODLE[dd.kind]}</g>`;
+    const T = o.terrain || {};
+    const inner = { x: 16, y: 16, w: w - 32, h: h - 32 };
+    const inside = (bx) => bx.x >= inner.x + 6 && bx.y >= 90 && bx.x + bx.w <= inner.x + inner.w - 6 && bx.y + bx.h <= h - 20;
+    let rivers = '', tIcons = '', tNames = '';
+
+    // 강: 물줄기와 이름
+    const segsByName = {};
+    for (const r of T.rivers || []) {
+      const xy = r.pts.map(([lat, lng]) => proj.to({ lat, lng }));
+      if (!xy.some(([x, y]) => x > -50 && x < w + 50 && y > -50 && y < h + 50)) continue;
+      const d = smoothPath(xy);
+      rivers += `<path d="${d}" class="sk-river-body"/><path d="${d}" class="sk-river-line"/>`;
+      if (!r.name) continue;
+      // 이름 쓸 후보: 두세 점씩 묶은 구간
+      for (let i = 0; i < xy.length - 1; i++) {
+        const j = Math.min(xy.length - 1, i + 2);
+        const [x1, y1] = xy[i], [x2, y2] = xy[j];
+        (segsByName[r.name] ||= []).push({ len: Math.hypot(x2 - x1, y2 - y1), mx: (x1 + x2) / 2, my: (y1 + y2) / 2, ang: Math.atan2(y2 - y1, x2 - x1) });
+      }
     }
+    for (const [name, segs] of Object.entries(segsByName)) {
+      const tw = textW(name, 15);
+      for (const b of segs.sort((a, c) => c.len - a.len).slice(0, 12)) {
+        if (b.len < tw * 0.6) break;
+        let deg = (b.ang * 180) / Math.PI;
+        if (deg > 90) deg -= 180; else if (deg < -90) deg += 180;
+        let done = false;
+        for (const side of [1, -1]) {
+          const nx = -Math.sin((deg * Math.PI) / 180) * 12 * side, ny = Math.cos((deg * Math.PI) / 180) * 12 * side;
+          const cx = b.mx + nx, cy = b.my + ny;
+          const rad = Math.abs((deg * Math.PI) / 180);
+          const bw = tw * Math.cos(rad) + 15 * Math.sin(rad), bh = tw * Math.sin(rad) + 15 * Math.cos(rad);
+          const bx = { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+          if (!inside(bx) || boxes.some((q) => overlap(bx, q))) continue;
+          boxes.push(bx);
+          tNames += `<text class="sk-river-name" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${deg.toFixed(1)})" text-anchor="middle" y="5">${esc(name)}</text>`;
+          done = true; break;
+        }
+        if (done) break;
+      }
+    }
+
+    // 명소 → 역 → 산 순서로 자리를 잡아요
+    const near = (t) => places.some((p) => Math.abs(p.lat - t.lat) < 0.0015 && Math.abs(p.lng - t.lng) < 0.0018);
+    const layerOf = [['sight', T.sights], ['station', T.stations], ['peak', T.peaks]];
+    for (const [kind, list] of layerOf) {
+      for (const t of list || []) {
+        if (near(t)) continue; // 내가 넣은 장소와 같은 곳
+        const [x, y] = proj.to(t);
+        const [bw, bh] = T_BOX[kind];
+        const ib = { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh };
+        if (!inside(ib) || boxes.some((q) => overlap(ib, q))) continue;
+        if (routeNow.some(([a, b2]) => a > ib.x && a < ib.x + bw && b2 > ib.y && b2 < ib.y + bh)) continue;
+        const size = 14, tw = textW(t.name, size);
+        const cands = [
+          { x: x + bw / 2 + 3, y: y - size / 2, a: 'start', tx: x + bw / 2 + 3, ty: y + 5 },
+          { x: x - tw / 2, y: y + bh / 2 + 1, a: 'middle', tx: x, ty: y + bh / 2 + size },
+          { x: x - bw / 2 - 3 - tw, y: y - size / 2, a: 'end', tx: x - bw / 2 - 3, ty: y + 5 },
+        ];
+        const pick = cands.find((c) => { const lb = { x: c.x, y: c.y, w: tw, h: size }; return inside(lb) && !boxes.some((q) => overlap(lb, q) || overlap(ib, q)); });
+        if (!pick) continue; // 이름 없는 그림은 헷갈려서 같이 빼요
+        boxes.push(ib, { x: pick.x, y: pick.y, w: tw, h: size });
+        tIcons += `<g class="sk-t sk-t-${kind}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${T_ICON[kind]}</g>`;
+        tNames += `<text class="sk-tname" x="${pick.tx.toFixed(1)}" y="${pick.ty.toFixed(1)}" text-anchor="${pick.a}">${esc(t.name)}</text>`;
+      }
+    }
+    const terrain = `<g class="sk-terrain" aria-hidden="true" clip-path="url(#sk-clip)">${rivers}<g stroke="${INK}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".6">${tIcons}</g>${tNames}</g>`;
 
     // 내 위치
     let me = '';
@@ -269,16 +285,18 @@ export function drawSketch(el, o) {
 
     // 날짜 색 안내
     const legendDays = days.sort((a, b) => a - b);
-    const legend = legendDays.length > 1 ? `<g class="sk-legend" transform="translate(28 76)">${legendDays.map((d, i) =>
+    const legend = legendDays.length > 1 ? `<g class="sk-legend" transform="translate(28 76)"><rect x="-6" y="-10" width="${legendDays.length * 54 + 6}" height="22" rx="8" fill="${PAPER}" opacity=".9"/>${legendDays.map((d, i) =>
       `<g transform="translate(${i * 54} 0)" opacity="${activeDay && activeDay !== d ? 0.35 : 1}"><path d="M0 0 H14" stroke="${dayColor(d)}" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round"/><text x="18" y="5">DAY ${d}</text></g>`).join('')}</g>` : '';
 
     el.innerHTML = `<svg xmlns="${NS}" class="sketch" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.title)} 약도">
+      <defs><clipPath id="sk-clip"><rect x="14" y="14" width="${w - 28}" height="${h - 28}" rx="10"/></clipPath></defs>
       <rect width="${w}" height="${h}" fill="${PAPER}"/>
       <path d="${frameBorder(w, h)}" fill="none" stroke="${INK}" stroke-width="1.3" opacity=".55"/>
-      <text x="26" y="44" class="sk-title">${esc(o.title)}</text>
+      <g class="sk-layer">${terrain}${routes}${pins}${names}${me}</g>
+      <text x="26" y="44" class="sk-title sk-halo">${esc(o.title)}</text>
       <path d="${smoothPath(wobble([[26, 52], [60, 53], [100, 51], [Math.min(26 + textW(o.title, 30), w - 90), 53]], 1.5, 3))}" fill="none" stroke="#D49A2A" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+      <circle cx="${w - 42}" cy="${44}" r="26" fill="${PAPER}" opacity=".9"/>
       ${compass(w - 42, 50)}
-      <g class="sk-layer"><g class="sk-deco" aria-hidden="true" stroke="${INK}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".6">${deco}</g>${routes}${pins}${names}${me}</g>
       ${legend}
       ${places.length ? scaleBar(28, h - 24, proj.k) : ''}
       ${places.length ? '' : `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" class="sk-empty">장소를 넣으면 여기에 약도가 그려져요</text>`}
@@ -347,7 +365,7 @@ export function drawSketch(el, o) {
   // 움직인 만큼 투영을 바꿔 다시 그려요 (스티커와 글씨 크기는 그대로)
   function commit() {
     const w = el.clientWidth, h = el.clientHeight;
-    const pad = { l: 46, r: 46, t: 100, b: 64 };
+    const pad = { l: 46, r: 46, t: 116, b: 64 };
     const ox = pad.l + (w - pad.l - pad.r) / 2 + view.dx, oy = pad.t + (h - pad.t - pad.b) / 2 + view.dy;
     const nz = Math.min(40, Math.max(0.3, view.zoom * live.s));
     const s = nz / view.zoom;

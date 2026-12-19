@@ -509,6 +509,7 @@ body.decorating #view { padding-top: 56px; }
 #map { touch-action: none; overflow: hidden; }
 .sketch text { font-family: var(--hand); fill: var(--ink); }
 .sk-title { font-size: 30px; }
+.sk-halo, .sk-legend text { paint-order: stroke; stroke: #F7F0E1; stroke-width: 5px; stroke-linejoin: round; }
 .sk-n { font-family: var(--serif) !important; font-size: 11px; font-weight: 700; fill: #5A4632 !important; }
 .sk-name { font-size: 17px; paint-order: stroke; stroke: #F7F0E1; stroke-width: 4px; stroke-linejoin: round; }
 .sk-num { font-family: var(--serif) !important; font-size: 11px; font-weight: 700; fill: #fff !important; }
@@ -517,6 +518,10 @@ body.decorating #view { padding-top: 56px; }
 .sk-pin { cursor: pointer; outline: none; }
 .sk-pin.is-dim, .sk-route.is-dim, .sk-name.is-dim { opacity: .3; }
 .sk-name { pointer-events: none; }
+.sk-river-body { fill: none; stroke: #CFE3EC; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.sk-river-line { fill: none; stroke: #93BCD1; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 9 5; }
+.sk-river-name { font-size: 15px; fill: #5B88A6 !important; paint-order: stroke; stroke: #F7F0E1; stroke-width: 3px; }
+.sk-tname { font-size: 14px; fill: #8A7660 !important; paint-order: stroke; stroke: #F7F0E1; stroke-width: 3px; }
 .sk-name.is-hidden { display: none; }
 .sk-name.is-focus { display: inline; fill: #B8462A; opacity: 1; }
 .sk-pin.is-focus > svg { transform-box: fill-box; transform-origin: center; transform: scale(1.25); }
