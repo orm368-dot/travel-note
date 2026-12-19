@@ -1,5 +1,5 @@
 // 오프라인에서도 열리게 앱 파일을 폰에 담아둬요
-const VERSION = 'tn-v6';
+const VERSION = 'tn-v7';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/db.js', 'js/ui.js',
   'js/home.js', 'js/schedule.js', 'js/soon.js', 'js/diary.js', 'js/sticker.js', 'js/map.js', 'js/mapstyle.js', 'vendor/maplibre/maplibre-gl.mjs', 'vendor/maplibre/maplibre-gl-worker.mjs', 'vendor/maplibre/maplibre-gl.css', 'js/picto.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 

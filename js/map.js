@@ -3,7 +3,7 @@ import { db, uid } from './db.js';
 import { state } from './app.js';
 import { esc, TINTS, tripDays, todayIndex, weekday, sheet, toast, svgIcon } from './ui.js';
 import { picto, PICTO_LABEL } from './picto.js';
-import { PAPER_STYLE } from './mapstyle.js';
+import { PAPER_STYLE, POI_GROUPS } from './mapstyle.js';
 
 // 일정 띠와 같은 날짜 색 (핀·경로는 조금 더 진하게)
 const DAY_COLORS = ['#D9603F', '#3E9C84', '#D49A2A', '#4F86B0', '#8A5A3B'];
@@ -100,7 +100,7 @@ export async function renderMap(view, _r, [dayArg] = []) {
       <header class="sched-head"><div><div class="dates">추천·비추천과 다닌 길</div><h1>${esc(trip.title)} 지도</h1></div>
         <button type="button" class="btn" data-search>${svgIcon('plus', 18)}장소 넣기</button></header>
       ${tabs}
-      <p class="map-hint">지도를 길게 눌러도 그 자리에 장소를 넣을 수 있어요.</p>
+      <p class="map-hint">지도를 크게 키우면 가게·명소 이름이 나와요. 이름을 누르면 바로 넣고, 아무 데나 길게 눌러도 넣을 수 있어요.</p>
       ${places.length ? groups : `<div class="entry-empty">${picto('sign', 64)}<p>아직 넣은 장소가 없어요.<br>「장소 넣기」로 가볼 곳을 찾아보세요.</p></div>`}
     </div>
   </div>`;
@@ -195,6 +195,21 @@ export async function renderMap(view, _r, [dayArg] = []) {
   ['touchend', 'touchcancel', 'movestart', 'zoomstart'].forEach((ev) => map.on(ev, () => clearTimeout(pressTimer)));
   map.on('contextmenu', (e) => newPlaceAt(view, e.lngLat, activeDay || todayIndex(trip) || 1));
 
+  // 지도에 보이는 가게·명소 이름을 누르면 그 이름 그대로 넣기
+  map.on('click', (e) => {
+    const r = 12; // 손가락 크기만큼 넉넉하게
+    const box = [[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]];
+    const f = map.queryRenderedFeatures(box, { layers: ['poi-label', 'poi-dot'] })[0];
+    if (!f) return;
+    const pr = f.properties;
+    const [lng, lat] = f.geometry.coordinates;
+    newPlaceAt(view, { lng, lat }, activeDay || todayIndex(trip) || 1, pr['name:ko'] || pr.name || '', poiIcon(pr.class, pr.subclass));
+  });
+  map.on('mousemove', (e) => {
+    const hit = map.queryRenderedFeatures(e.point, { layers: ['poi-label', 'poi-dot'] }).length;
+    map.getCanvas().style.cursor = hit ? 'pointer' : '';
+  });
+
   function locate() {
     if (!navigator.geolocation) return toast('이 폰에서는 위치를 쓸 수 없어요');
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -236,7 +251,11 @@ async function tripCenter(trip, places) {
   return { lnglat: [127.5, 36], zoom: 3 };
 }
 
-async function geocode(q, limit = 8) {
+// 오픈스트리트맵에는 해외 장소의 한국어 이름이 적은 편이라,
+// 한글로 찾으면 한국어 위키백과(좌표가 있는 문서)도 같이 찾아서 합쳐요.
+const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;
+
+async function searchOsm(q, limit) {
   const params = new URLSearchParams({ q, format: 'jsonv2', limit: String(limit), 'accept-language': 'ko' });
   if (map) {
     const b = map.getBounds();
@@ -245,6 +264,34 @@ async function geocode(q, limit = 8) {
   const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error('search failed');
   return (await res.json()).map((x) => ({ name: x.name || x.display_name.split(',')[0], addr: x.display_name, lat: Number(x.lat), lng: Number(x.lon) }));
+}
+
+async function searchKoWiki(q, limit) {
+  const params = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: q, gsrlimit: String(limit),
+    prop: 'coordinates|description', colimit: 'max',
+  });
+  const res = await fetch(`https://ko.wikipedia.org/w/api.php?${params}`);
+  if (!res.ok) throw new Error('wiki failed');
+  const pages = Object.values((await res.json()).query?.pages || {});
+  return pages
+    .filter((pg) => pg.coordinates?.length)
+    .sort((x, y) => x.index - y.index)
+    .map((pg) => ({ name: pg.title, addr: pg.description ? `${pg.description} · 위키백과` : '위키백과', lat: pg.coordinates[0].lat, lng: pg.coordinates[0].lon }));
+}
+
+async function geocode(q, limit = 8) {
+  const jobs = [searchOsm(q, limit)];
+  if (HANGUL.test(q)) jobs.push(searchKoWiki(q, limit));
+  const done = await Promise.allSettled(jobs);
+  if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
+  const [osm, wiki] = done.map((d) => (d.status === 'fulfilled' ? d.value : []));
+  const out = [];
+  for (const r of [...(wiki || []), ...osm]) {
+    // 같은 곳(약 150m 안, 같은 이름)은 한 번만
+    if (!out.some((o) => Math.abs(o.lat - r.lat) < 0.0015 && Math.abs(o.lng - r.lng) < 0.0015)) out.push(r);
+  }
+  return out.slice(0, limit);
 }
 
 // ---------- 장소 찾기 ----------
@@ -256,6 +303,7 @@ async function searchPlace(view, day) {
       <label class="field" style="flex:1">이름<input name="q" placeholder="예: 야사카 탑" autocomplete="off" enterkeyhint="search"></label>
       <button type="button" class="btn" data-go>찾기</button>
     </div>
+    <p class="note" style="margin:-4px 0 0">유명한 곳은 한국어로 찾을 수 있어요. 작은 가게는 영어나 현지어로 찾거나, 지도를 길게 눌러 넣어 주세요.</p>
     <ul class="results" id="results" aria-live="polite"></ul>
     <div class="row"><button class="btn ghost" value="cancel" formnovalidate>닫기</button></div>`, {
     onOpen: (dlg) => {
@@ -270,7 +318,7 @@ async function searchPlace(view, day) {
           results = await geocode(q);
           out.innerHTML = results.length
             ? results.map((r, i) => `<li><button class="result" value="pick-${i}" formnovalidate><b>${esc(r.name)}</b><small>${esc(r.addr)}</small></button></li>`).join('')
-            : '<li class="note">찾는 장소가 없어요. 다른 이름으로 찾거나, 지도를 길게 눌러 넣어 보세요.</li>';
+            : '<li class="note">찾는 장소가 없어요. 영어나 현지어 이름으로 찾거나, 지도를 길게 눌러 넣어 보세요.</li>';
         } catch (_) {
           out.innerHTML = '<li class="note">인터넷이 없어서 찾지 못했어요. 지도를 길게 눌러 그 자리에 넣을 수 있어요.</li>';
         }
@@ -284,9 +332,21 @@ async function searchPlace(view, day) {
   await editPlace(view, { id: uid(), tripId: state.trip.id, day, name: r.name, lat: r.lat, lng: r.lng, rating: '', memo: '', icon: 'sign', order: Date.now(), isNew: true });
 }
 
-async function newPlaceAt(view, lngLat, day) {
+function poiIcon(cls, sub) {
+  if (cls === 'cafe' || sub === 'tea') return 'teacup';
+  if (POI_GROUPS.food.includes(cls)) return 'dango';
+  if (cls === 'place_of_worship' || cls === 'castle' || cls === 'monument') return 'pagoda';
+  if (cls === 'museum' || cls === 'art_gallery' || cls === 'theatre') return 'camera';
+  if (cls === 'books' || cls === 'library') return 'book';
+  if (cls === 'park' || cls === 'garden' || cls === 'viewpoint') return 'bamboo';
+  if (POI_GROUPS.move.includes(cls)) return 'train';
+  if (POI_GROUPS.shop.includes(cls)) return 'suitcase';
+  return 'sign';
+}
+
+async function newPlaceAt(view, lngLat, day, name = '', icon = 'sign') {
   navigator.vibrate?.(20);
-  await editPlace(view, { id: uid(), tripId: state.trip.id, day, name: '', lat: lngLat.lat, lng: lngLat.lng, rating: '', memo: '', icon: 'sign', order: Date.now(), isNew: true });
+  await editPlace(view, { id: uid(), tripId: state.trip.id, day, name, lat: lngLat.lat, lng: lngLat.lng, rating: '', memo: '', icon, order: Date.now(), isNew: true });
 }
 
 // ---------- 장소 넣기 / 고치기 ----------

@@ -1,6 +1,18 @@
 // 종이 느낌 지도 스타일 (OpenFreeMap · OpenMapTiles 데이터)
 // 아이보리 땅, 하늘색 물, 연한 초록 공원, 크림색 길. 장소 이름은 한국어가 있으면 한국어로.
 const NAME = ['coalesce', ['get', 'name:ko'], ['get', 'name']];
+// 가게·명소 점 색 (여행 핀과 헷갈리지 않게 흐린 색): 먹을 곳 살구, 볼거리 풀색, 쇼핑 회청, 교통 갈색, 그 밖은 크래프트
+export const POI_GROUPS = {
+  food: ['cafe', 'restaurant', 'fast_food', 'bar', 'beer', 'ice_cream', 'bakery', 'food_court', 'pub'],
+  sight: ['attraction', 'museum', 'place_of_worship', 'monument', 'castle', 'art_gallery', 'viewpoint', 'zoo', 'theatre', 'park', 'garden'],
+  shop: ['shop', 'grocery', 'clothing_store', 'gift', 'books', 'convenience', 'department_store', 'alcohol_shop', 'jewelry', 'bag', 'shoes'],
+  move: ['railway', 'bus', 'ferry_terminal', 'aerialway', 'harbor'],
+};
+const POI_COLOR = ['match', ['get', 'class'],
+  POI_GROUPS.food, '#D19A7E', POI_GROUPS.sight, '#8DB39A', POI_GROUPS.shop, '#93AEC4', POI_GROUPS.move, '#8C7660', '#C2A881'];
+// 멀리서는 큰 곳(순위 높은 곳)만, 가까이 갈수록 작은 가게까지
+const POI_FILTER = ['all', ['has', 'name'],
+  ['any', ['>=', ['zoom'], 17], ['all', ['>=', ['zoom'], 16], ['<=', ['get', 'rank'], 25]], ['<=', ['get', 'rank'], 8]]];
 const LABEL = { 'text-color': '#7A6650', 'text-halo-color': '#FBF6EC', 'text-halo-width': 1.4 };
 
 export const PAPER_STYLE = {
@@ -25,6 +37,8 @@ export const PAPER_STYLE = {
     { id: 'road-motorway', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk']]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#F4D9A8', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 6, 0.6, 16, 10] } },
     { id: 'label-road', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 14, layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 11 }, paint: LABEL },
     { id: 'label-water', type: 'symbol', source: 'omt', 'source-layer': 'water_name', layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 12 }, paint: { 'text-color': '#5B88A6', 'text-halo-color': '#E4F0F6', 'text-halo-width': 1.2 } },
+    { id: 'poi-dot', type: 'circle', source: 'omt', 'source-layer': 'poi', minzoom: 15, filter: POI_FILTER, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 5], 'circle-color': POI_COLOR, 'circle-stroke-color': '#FFFDF7', 'circle-stroke-width': 1.5 } },
+    { id: 'poi-label', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 15, filter: POI_FILTER, layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5, 'text-anchor': 'top', 'text-offset': [0, 0.6], 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank'] }, paint: { ...LABEL, 'text-color': '#6B5B4A', 'text-halo-width': 1.6 } },
     { id: 'label-place-small', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 12, filter: ['in', ['get', 'class'], ['literal', ['suburb', 'neighbourhood', 'quarter']]], layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-letter-spacing': 0.05 }, paint: LABEL },
     { id: 'label-place', type: 'symbol', source: 'omt', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village']]], layout: { 'text-field': NAME, 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 12, 12, 18] }, paint: { ...LABEL, 'text-color': '#5A4632' } },
   ],
