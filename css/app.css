@@ -243,7 +243,7 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
 .cover.has-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30,20,15,.35), transparent 28%, transparent 50%, rgba(30,20,15,.6)); }
 .cover .cv-vol { position: absolute; left: 14px; top: 12px; z-index: 1; color: #fff; font-size: 11px; letter-spacing: .22em; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
 .cover .cv-text { position: absolute; left: 14px; right: 54px; bottom: 12px; z-index: 1; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.35); }
-.cover .cv-title { display: block; font-family: var(--hand); font-weight: 400; font-size: 46px; line-height: .95; }
+.cover .cv-title { display: block; font-family: 'Caveat', var(--hand); font-weight: 700; font-size: 44px; line-height: 1; }
 .cover .cv-sub { display: block; font-family: var(--serif); font-weight: 700; font-size: 16px; line-height: 1.35; margin-top: 4px; }
 .cover .cv-change {
   position: absolute; right: 10px; bottom: 10px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: none;
@@ -336,7 +336,7 @@ dialog.sheet::backdrop { background: rgba(46, 36, 27, .35); }
   .home-r { padding: 22px 22px 14px 30px; display: flex; flex-direction: column; }
   .cover-wrap { flex: 1; display: flex; flex-direction: column; min-height: 320px; }
   .cover { flex: 1; height: auto; }
-  .cover .cv-title { font-size: 54px; }
+  .cover .cv-title { font-size: 52px; }
   .cover .cv-sub { font-size: 20px; }
   .cover .cv-pic { bottom: 24%; width: 72%; max-width: 300px; }
   .stats { margin-bottom: 0; }
