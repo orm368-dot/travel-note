@@ -5,6 +5,7 @@ import { esc, mark, weekday, todayIndex, tripDays, tripLength, parseDay, fmtDay,
 import { picto } from './picto.js';
 import { deleteTripDiary } from './diary.js';
 import { deleteTripPlaces } from './map.js';
+import { deleteTripMissions } from './mission.js';
 
 function tripForm(trip) {
   const today = fmtDay(new Date());
@@ -119,6 +120,7 @@ export async function renderHome(view) {
         for (const it of items) await db.del('items', it.id);
         await deleteTripDiary(trip.id);
         await deleteTripPlaces(trip.id);
+        await deleteTripMissions(trip.id);
         await db.del('trips', trip.id);
         await loadTrips();
         if (state.trip) await selectTrip(state.trip.id);

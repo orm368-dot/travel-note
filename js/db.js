@@ -1,7 +1,7 @@
 // 폰 안에 저장하는 곳 (IndexedDB). 사진처럼 큰 기록도 담을 수 있어요.
 const DB_NAME = 'travel-note';
-const DB_VERSION = 4;
-const STORES = ['trips', 'items', 'meta', 'diary', 'photos', 'stickers', 'places'];
+const DB_VERSION = 5;
+const STORES = ['trips', 'items', 'meta', 'diary', 'photos', 'stickers', 'places', 'missions', 'missionCards'];
 const BLOB_STORES = ['photos', 'stickers'];
 
 let dbp = null;
@@ -27,6 +27,11 @@ function open() {
         const s = db.createObjectStore('places', { keyPath: 'id' });
         s.createIndex('tripId', 'tripId');
       }
+      if (!db.objectStoreNames.contains('missions')) {
+        const s = db.createObjectStore('missions', { keyPath: 'id' });
+        s.createIndex('tripId', 'tripId');
+      }
+      if (!db.objectStoreNames.contains('missionCards')) db.createObjectStore('missionCards', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

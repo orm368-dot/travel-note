@@ -2,7 +2,7 @@ import { db, getMeta, setMeta, askPersist } from './db.js';
 import { esc, svgIcon, tripLength } from './ui.js';
 import { renderHome, renderWelcome } from './home.js';
 import { renderSchedule } from './schedule.js';
-import { renderSoon } from './soon.js';
+import { renderMission } from './mission.js';
 import { renderDiary } from './diary.js';
 import { renderMap, cleanupMap } from './map.js';
 
@@ -44,7 +44,7 @@ export async function render() {
   if (!state.trip) { await renderWelcome(view); return; }
   renderTabs(r);
   if (r !== 'map') cleanupMap();
-  const screens = { home: renderHome, sched: renderSchedule, diary: renderDiary, map: renderMap, mission: renderSoon };
+  const screens = { home: renderHome, sched: renderSchedule, diary: renderDiary, map: renderMap, mission: renderMission };
   await (screens[r] || renderHome)(view, r, routeParts().slice(1));
   document.title = `${TABS.find((t) => t.id === r)?.label || '홈'} · TRAVEL NOTE`;
 }
