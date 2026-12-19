@@ -4,6 +4,7 @@ import { renderHome, renderWelcome } from './home.js';
 import { renderSchedule } from './schedule.js';
 import { renderSoon } from './soon.js';
 import { renderDiary } from './diary.js';
+import { renderMap, cleanupMap } from './map.js';
 
 const TABS = [
   { id: 'home', label: '홈', icon: 'home', tint: 'var(--t-kraft)' },
@@ -42,7 +43,8 @@ export async function render() {
   topTrip.textContent = state.trip ? `${state.trip.title} ${tripLength(state.trip)}` : '';
   if (!state.trip) { await renderWelcome(view); return; }
   renderTabs(r);
-  const screens = { home: renderHome, sched: renderSchedule, diary: renderDiary, map: renderSoon, mission: renderSoon };
+  if (r !== 'map') cleanupMap();
+  const screens = { home: renderHome, sched: renderSchedule, diary: renderDiary, map: renderMap, mission: renderSoon };
   await (screens[r] || renderHome)(view, r, routeParts().slice(1));
   document.title = `${TABS.find((t) => t.id === r)?.label || '홈'} · TRAVEL NOTE`;
 }
